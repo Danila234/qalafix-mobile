@@ -1,26 +1,87 @@
-import type { ReportStatus } from '../services/adminStorage';
-import { useTranslation } from '../context/useTranslation';
+import {
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import {
+  borderRadius,
+  fontSize,
+  useSettings,
+} from '../theme';
 
-const colors: Record<ReportStatus, string> = {
-  new: 'bg-amber-50 text-amber-700',
-  progress: 'bg-blue-50 text-blue-700',
-  resolved: 'bg-green-50 text-green-700',
-  rejected: 'bg-red-50 text-red-700',
+const statusLabels = {
+  ru: {
+    new: 'Новое',
+    in_progress: 'В работе',
+    resolved: 'Решено',
+    rejected: 'Отклонено',
+  },
+  kk: {
+    new: 'Жаңа',
+    in_progress: 'Орындалуда',
+    resolved: 'Шешілді',
+    rejected: 'Қабылданбады',
+  },
+  en: {
+    new: 'New',
+    in_progress: 'In progress',
+    resolved: 'Resolved',
+    rejected: 'Rejected',
+  },
 };
+
+type Status = keyof typeof statusLabels.ru;
 
 export default function StatusBadge({
   status,
 }: {
-  status: ReportStatus;
+  status: Status;
 }) {
-  const { tr } = useTranslation();
+  const { colors, language } = useSettings();
+
+  const statusColors = {
+    new: colors.error,
+    in_progress: colors.warning,
+    resolved: colors.success,
+    rejected: colors.textGray,
+  };
+
+  const color =
+    statusColors[status] ?? colors.textGray;
+
+  const label =
+    statusLabels[language][status] ?? status;
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${colors[status]}`}
+    <View
+      style={[
+        styles.badge,
+        {
+          backgroundColor: color + '20',
+        },
+      ]}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {tr(status)}
-    </span>
+      <Text
+        style={[
+          styles.text,
+          { color },
+        ]}
+      >
+        {label}
+      </Text>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  badge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: borderRadius.round,
+    alignSelf: 'flex-start',
+  },
+  text: {
+    fontSize: fontSize.xs,
+    fontWeight: '600',
+  },
+});

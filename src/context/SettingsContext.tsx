@@ -1,213 +1,170 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
+    createContext,
+    useContext,
+    useEffect,
+    useState,
+    type ReactNode,
 } from 'react';
-import type { ReactNode } from 'react';
+import {
+    darkColors,
+    lightColors,
+    type ThemeColors,
+} from '../theme/colors';
 
-export type Language = 'ru' | 'kk' | 'en';
-export type Theme = 'light' | 'dark';
+export type AppTheme = 'light' | 'dark';
+export type AppLanguage = 'ru' | 'kk' | 'en';
 
-const translations = {
-  ru: {
-    workspace: 'Рабочее пространство',
-    management: 'Управление',
-    dashboard: 'Обзор',
-    reports: 'Обращения',
-    users: 'Пользователи',
-    districts: 'Районы',
-    support: 'Поддержка',
-    settings: 'Настройки',
-    myProfile: 'Мой профиль',
-    userProfile: 'Профиль пользователя',
-    city: 'Алматы, Казахстан',
-    slogan: 'Управление городом',
-    administrator: 'Администратор',
-    superAdmin: 'Главный администратор',
-    settingsDescription: 'Персонализация панели управления',
-    appearance: 'Оформление интерфейса',
-    appearanceDescription: 'Выберите тему оформления панели управления',
-    language: 'Язык интерфейса',
-    languageDescription: 'Выберите предпочтительный язык',
-    light: 'Светлая',
-    dark: 'Тёмная',
-    about: 'О сервисе',
-    serviceName: 'Название сервиса',
-    location: 'Город',
-    timezone: 'Часовой пояс',
-    autoSave: 'Настройки сохраняются автоматически',
-    profileDescription: 'Учётная запись администратора',
-    accountDetails: 'Данные аккаунта',
-    fullName: 'Полное имя',
-    email: 'Электронная почта',
-    role: 'Роль',
-    loading: 'Загрузка...',
-    notSpecified: 'Не указано',
-    loadError: 'Не удалось загрузить данные аккаунта',
-  },
-  kk: {
-    workspace: 'Жұмыс кеңістігі',
-    management: 'Басқару',
-    dashboard: 'Шолу',
-    reports: 'Өтініштер',
-    users: 'Пайдаланушылар',
-    districts: 'Аудандар',
-    support: 'Қолдау',
-    settings: 'Баптаулар',
-    myProfile: 'Менің профилім',
-    userProfile: 'Пайдаланушы профилі',
-    city: 'Алматы, Қазақстан',
-    slogan: 'Қаланы басқару',
-    administrator: 'Әкімші',
-    superAdmin: 'Бас әкімші',
-    settingsDescription: 'Басқару панелін жекелендіру',
-    appearance: 'Интерфейс көрінісі',
-    appearanceDescription: 'Басқару панелінің тақырыбын таңдаңыз',
-    language: 'Интерфейс тілі',
-    languageDescription: 'Қалаған тілді таңдаңыз',
-    light: 'Ашық',
-    dark: 'Қараңғы',
-    about: 'Сервис туралы',
-    serviceName: 'Сервис атауы',
-    location: 'Қала',
-    timezone: 'Уақыт белдеуі',
-    autoSave: 'Баптаулар автоматты түрде сақталады',
-    profileDescription: 'Әкімшінің есептік жазбасы',
-    accountDetails: 'Есептік жазба деректері',
-    fullName: 'Толық аты-жөні',
-    email: 'Электрондық пошта',
-    role: 'Рөл',
-    loading: 'Жүктелуде...',
-    notSpecified: 'Көрсетілмеген',
-    loadError: 'Есептік жазба деректерін жүктеу мүмкін болмады',
-  },
-  en: {
-    workspace: 'Workspace',
-    management: 'Management',
-    dashboard: 'Overview',
-    reports: 'Reports',
-    users: 'Users',
-    districts: 'Districts',
-    support: 'Support',
-    settings: 'Settings',
-    myProfile: 'My profile',
-    userProfile: 'User profile',
-    city: 'Almaty, Kazakhstan',
-    slogan: 'City management',
-    administrator: 'Administrator',
-    superAdmin: 'Super administrator',
-    settingsDescription: 'Personalize your administration panel',
-    appearance: 'Appearance',
-    appearanceDescription: 'Choose your administration panel theme',
-    language: 'Interface language',
-    languageDescription: 'Choose your preferred language',
-    light: 'Light',
-    dark: 'Dark',
-    about: 'About the service',
-    serviceName: 'Service name',
-    location: 'City',
-    timezone: 'Time zone',
-    autoSave: 'Settings are saved automatically',
-    profileDescription: 'Administrator account',
-    accountDetails: 'Account details',
-    fullName: 'Full name',
-    email: 'Email address',
-    role: 'Role',
-    loading: 'Loading...',
-    notSpecified: 'Not specified',
-    loadError: 'Unable to load account details',
-  },
+type AppSettings = {
+  theme: AppTheme;
+  language: AppLanguage;
 };
-
-type TranslationKey = keyof typeof translations.ru;
 
 type SettingsContextType = {
-  language: Language;
-  theme: Theme;
+  theme: AppTheme;
+  language: AppLanguage;
+  colors: ThemeColors;
   isDark: boolean;
-  setLanguage: (language: Language) => void;
-  setTheme: (theme: Theme) => void;
-  t: (key: TranslationKey) => string;
+  isLoaded: boolean;
+  setTheme: (theme: AppTheme) => void;
+  setLanguage: (language: AppLanguage) => void;
+  toggleTheme: () => void;
+  toggleLanguage: () => void;
 };
 
-const LANGUAGE_KEY = 'qalafix-admin-language';
-const THEME_KEY = 'qalafix-admin-theme';
+const STORAGE_KEY = '@qalafix_app_settings';
 
-function readStorage(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
-}
-
-function getInitialLanguage(): Language {
-  const value = readStorage(LANGUAGE_KEY);
-
-  return value === 'ru' ||
-    value === 'kk' ||
-    value === 'en'
-    ? value
-    : 'ru';
-}
-
-function getInitialTheme(): Theme {
-  return readStorage(THEME_KEY) === 'dark'
-    ? 'dark'
-    : 'light';
-}
+const defaultSettings: AppSettings = {
+  theme: 'light',
+  language: 'ru',
+};
 
 const SettingsContext =
-  createContext<SettingsContextType | null>(null);
+  createContext<SettingsContextType | undefined>(
+    undefined
+  );
 
 export function SettingsProvider({
   children,
 }: {
   children: ReactNode;
 }) {
-  const [language, setLanguage] =
-    useState<Language>(getInitialLanguage);
+  const [settings, setSettings] =
+    useState<AppSettings>(defaultSettings);
 
-  const [theme, setTheme] =
-    useState<Theme>(getInitialTheme);
-
-  const isDark = theme === 'dark';
+  const [isLoaded, setIsLoaded] =
+    useState(false);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    let active = true;
 
-    document.documentElement.style.colorScheme = theme;
+    const loadSettings = async () => {
+      try {
+        const stored =
+          await AsyncStorage.getItem(STORAGE_KEY);
 
-    writeStorage(THEME_KEY, theme);
-  }, [theme]);
+        if (stored && active) {
+          const parsed = JSON.parse(stored);
+
+          setSettings({
+            theme:
+              parsed.theme === 'dark'
+                ? 'dark'
+                : 'light',
+            language:
+              parsed.language === 'kk' ||
+              parsed.language === 'en'
+                ? parsed.language
+                : 'ru',
+          });
+        }
+      } catch (error) {
+        console.error(
+          'Ошибка загрузки настроек:',
+          error
+        );
+      } finally {
+        if (active) {
+          setIsLoaded(true);
+        }
+      }
+    };
+
+    loadSettings();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
-    document.documentElement.lang = language;
+    if (!isLoaded) {
+      return;
+    }
 
-    writeStorage(LANGUAGE_KEY, language);
-  }, [language]);
+    AsyncStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(settings)
+    ).catch((error) => {
+      console.error(
+        'Ошибка сохранения настроек:',
+        error
+      );
+    });
+  }, [settings, isLoaded]);
 
-  const t = (key: TranslationKey) =>
-    translations[language][key];
+  const setTheme = (theme: AppTheme) => {
+    setSettings((previous) => ({
+      ...previous,
+      theme,
+    }));
+  };
+
+  const setLanguage = (language: AppLanguage) => {
+    setSettings((previous) => ({
+      ...previous,
+      language,
+    }));
+  };
+
+  const toggleTheme = () => {
+    setSettings((previous) => ({
+      ...previous,
+      theme:
+        previous.theme === 'light'
+          ? 'dark'
+          : 'light',
+    }));
+  };
+
+  const toggleLanguage = () => {
+    setSettings((previous) => ({
+      ...previous,
+      language:
+        previous.language === 'ru'
+          ? 'kk'
+          : previous.language === 'kk'
+            ? 'en'
+            : 'ru',
+    }));
+  };
+
+  const isDark = settings.theme === 'dark';
 
   return (
     <SettingsContext.Provider
       value={{
-        language,
-        theme,
+        theme: settings.theme,
+        language: settings.language,
+        colors: isDark
+          ? darkColors
+          : lightColors,
         isDark,
-        setLanguage,
+        isLoaded,
         setTheme,
-        t,
+        setLanguage,
+        toggleTheme,
+        toggleLanguage,
       }}
     >
       {children}
@@ -220,7 +177,7 @@ export function useSettings() {
 
   if (!context) {
     throw new Error(
-      'SettingsProvider is missing'
+      'useSettings requires SettingsProvider'
     );
   }
 
